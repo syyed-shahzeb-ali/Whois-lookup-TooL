@@ -1,58 +1,85 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shahzeb Terminal</title>
 <style>
-body { background: black; color: #00ff00; font-family: monospace; padding: 15px; }
-input { background: black; color: white; border: none; outline: none; font-family: monospace; width: 70%; font-size: 16px; }
-#output { white-space: pre-wrap; }
+body{background:#000;color:#0f0;font-family:monospace;margin:0;padding:10px}
+#out{white-space:pre-wrap;word-break:break-word}
+form{display:flex;gap:8px;align-items:center}
+input{background:#000;color:#0f0;border:none;outline:none;font-family:monospace;font-size:16px;flex:1}
 </style>
 </head>
 <body>
-<div id="output">Welcome to Shahzeb Terminal
-Type 'help' and press Enter
---------------------------</div>
-<br>
-$ <input id="cmd" autofocus onkeydown="if(event.key==='Enter'){run()}">
-<script>
-function run(){
-  let input = document.getElementById("cmd");
-  let out = document.getElementById("output");
-  let c = input.value.toLowerCase();
-  out.innerHTML += "\n$ " + c;
+<div id="out">Shahzeb Terminal v2.0
+'help' likh ke Enter daba
 
-  if(c === "help"){
-    out.innerHTML += "\nCommands: help, about, clear, hello, game";
-  } else if(c === "about"){
-    out.innerHTML += "\nMera naam Shahzeb hai. Main 14 saal ka coder hu. Ye terminal maine khud banaya hai.";
-  } else if(c === "hello"){
-    out.innerHTML += "\nHello bhai! Kaise ho?";
-  } else if(c === "game"){
-    out.innerHTML += "\nMera game jaldi aa raha hai - Speed King!";
-  } else if(c === "clear"){
-    out.innerHTML = "";
-  } else {} else if(c.startsWith("nmap ")){
-    let site = c.replace("nmap ", "");
-    out.innerHTML += "\n[*] Asli Nmap scan ho raha hai... " + site;
-    fetch("https://api.hackertarget.com/nmap/?q=" + site)
-    .then(r => r.text())
-    .then(data => {
-        out.innerHTML += "\n" + data;
-    });
-} else if(c.startsWith("whois ")){
-    let site = c.replace("whois ", "");
-    out.innerHTML += "\n[*] Asli Whois la raha hu... " + site;
-    fetch("https://rdap.org/domain/" + site)
-    .then(r => r.json())
-    .then(data => {
-        out.innerHTML += "\n[+] Domain: " + data.ldhName;
-        out.innerHTML += "\n[+] Status: " + data.status;
-    });
-    out.innerHTML += "\nCommand nahi mili. 'help' likh ke dekh.";
+</div>
+<form id="form">
+<span>$</span>
+<input id="input" autocomplete="off" autocapitalize="none" enterkeyhint="send" placeholder="command likh...">
+</form>
+
+<script>
+const out=document.getElementById('out');
+const input=document.getElementById('input');
+const form=document.getElementById('form');
+let history=[], pos=0;
+
+function print(t){ out.textContent += t + "\n"; window.scrollTo(0,document.body.scrollHeight); }
+
+form.addEventListener('submit', async function(e){
+  e.preventDefault();
+  let c=input.value.trim();
+  if(!c) return;
+  history.push(c); pos=history.length;
+  print("$ " + c);
+  input.value="";
+  let cmd=c.toLowerCase();
+
+  if(cmd==="help"){
+    print("Commands:\nhelp - ye list\nwhois google.com - website ki jaankari\nclear - screen saaf\nabout - mere baare me\ndate - aaj ki date\necho hello - wahi wapas bolega");
   }
-  input.value = "";
-  window.scrollTo(0, document.body.scrollHeight);
-}
+  else if(cmd==="clear"){
+    out.textContent="";
+  }
+  else if(cmd==="about"){
+    print("Main Shahzeb hu. Main apni company banaunga aur sabko naukri dunga.");
+  }
+  else if(cmd==="date"){
+    print(new Date().toString());
+  }
+  else if(cmd.startsWith("echo ")){
+    print(c.slice(5));
+  }
+  else if(cmd.startsWith("whois ")){
+    let domain=cmd.slice(6).trim().replace("https://","").replace("http://","").split("/")[0];
+    print("Dhundh raha hu: " + domain + " ...");
+    try{
+      let r=await fetch("https://rdap.org/domain/" + domain);
+      if(!r.ok) throw 0;
+      let d=await r.json();
+      print("Naam: " + (d.ldhName || domain));
+      print("Status: " + (d.status ? d.status.join(", ") : "pata nahi"));
+      if(d.events){
+        d.events.forEach(ev=>print(ev.eventAction + ": " + ev.eventDate.slice(0,10)));
+      }
+      if(d.nameservers){
+        print("Nameserver: " + d.nameservers.map(n=>n.ldhName).join(", "));
+      }
+    }catch{
+      print("Ye domain nahi mila, spelling check kar. Example: whois google.com");
+    }
+  }
+  else{
+    print("Command nahi mili. 'help' likh ke dekh.");
+  }
+  print("");
+});
+
+document.body.addEventListener('click',()=>input.focus());
+input.focus();
 </script>
 </body>
 </html>
